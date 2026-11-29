@@ -53,14 +53,15 @@ $tabUrl = static function (string $section) use ($conversation): string {
 ob_start();
 ?>
 <main class="engineering-workspace" dir="rtl">
+  <a class="workspace-skip" href="#workspace-content">رفتن به محتوای اصلی</a>
   <header class="workspace-heading">
     <a class="workspace-brand" href="/" data-workspace-link>
-      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="workspace-mark" aria-hidden="true"><i></i></span>
       <div><strong>مهندس‌یار</strong><span>میزکار مهندسی</span></div>
     </a>
     <div class="workspace-account">
       <?php if ($user): ?>
-        <a href="/?tab=account" data-workspace-link><?= e($user['full_name']) ?></a>
+        <a href="/?tab=account" class="workspace-person" data-workspace-link><span aria-hidden="true">●</span> <?= e($user['full_name']) ?></a>
       <?php else: ?>
         <a href="/?auth=login" data-workspace-link>ورود</a><a class="workspace-signup" href="/?auth=register" data-workspace-link>ساخت حساب</a>
       <?php endif; ?>
@@ -68,10 +69,10 @@ ob_start();
   </header>
   <nav class="workspace-tabs" aria-label="بخش‌های میزکار">
     <?php foreach ($sections as $key => [$label]): ?>
-      <a href="<?= e($tabUrl($key)) ?>" data-workspace-link <?= $auth === null && $key === $tab ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+      <a href="<?= e($tabUrl($key)) ?>" data-workspace-link data-section="<?= e($key) ?>" <?= $auth === null && $key === $tab ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
     <?php endforeach; ?>
   </nav>
-  <div class="workspace-content" id="workspace-content">
+  <div class="workspace-content" id="workspace-content" tabindex="-1">
   <?php if ($auth !== null): ?>
     <?= $authHtml ?>
   <?php elseif (!$user && $tab !== 'assistant'): ?>
@@ -81,9 +82,17 @@ ob_start();
       <a class="btn btn-primary" href="/?auth=login" data-workspace-link>ورود به میزکار</a>
     </section>
   <?php elseif ($tab === 'assistant'): ?>
-  <section class="workspace-intro">
-    <h1>میزکار مهندسی الکترونیک</h1>
-    <p>طراحی مدار، بازبینی KiCad و محاسبات مهندسی را از همین‌جا شروع کنید.</p>
+  <section class="workspace-intro workspace-hero">
+    <div class="workspace-hero-copy">
+      <h1>میزکار مهندسی الکترونیک</h1>
+      <p>مدار طراحی کنید، برد KiCad را بررسی کنید و محاسبات مهندسی را در همین صفحه انجام دهید.</p>
+      <a href="<?= e($tabUrl('design')) ?>" class="workspace-hero-link" data-workspace-link>رفتن به مسیر طراحی <span aria-hidden="true">←</span></a>
+    </div>
+    <div class="workspace-board" aria-hidden="true">
+      <span class="workspace-chip"></span><span class="workspace-trace trace-a"></span>
+      <span class="workspace-trace trace-b"></span><span class="workspace-trace trace-c"></span>
+      <span class="workspace-trace trace-d"></span><span class="workspace-board-via"></span>
+    </div>
   </section>
   <section class="workspace-assistant" aria-label="دستیار مهندسی">
     <div class="panel workspace-chat">
@@ -94,12 +103,15 @@ ob_start();
       <div id="workspace-chat-log" class="chat-box" role="log" aria-label="پیام‌های گفتگو"></div>
       <?php if ($user): ?>
       <form id="workspace-chat-form">
-        <label for="workspace-message">پیام</label>
+        <label for="workspace-message">سؤال یا درخواست مهندسی</label>
         <textarea id="workspace-message" required maxlength="3000" rows="3" placeholder="مثلاً با ۱۲ ولت و ۶ اهم، جریان چقدر است؟"></textarea>
         <div class="workspace-chat-actions">
-          <label><input type="checkbox" id="workspace-auto" checked> اجرای خودکار محاسبه پیشنهادی</label>
-          <label><input type="checkbox" id="workspace-share"> اشتراک پیام‌های اخیر با ارائه‌دهنده AI</label>
           <button type="submit" class="btn btn-primary" <?= !$providers ? 'disabled' : '' ?>>ارسال پیام</button>
+          <details class="workspace-chat-options">
+            <summary>تنظیمات گفتگو</summary>
+            <label><input type="checkbox" id="workspace-auto" checked> اجرای خودکار محاسبه پیشنهادی</label>
+            <label><input type="checkbox" id="workspace-share"> ارسال پیام‌های اخیر به ارائه‌دهنده هوش مصنوعی</label>
+          </details>
         </div>
       </form>
       <p id="workspace-status" role="status"><?= !$providers ? 'ارائه‌دهنده AI تنظیم نشده است. محاسبه دستی در دسترس است.' : '' ?></p>
@@ -112,13 +124,12 @@ ob_start();
     </div>
     <aside class="panel workspace-manual">
       <h2>محاسبه قانون اهم</h2>
-      <p>دو مقدار را وارد کنید تا مقدار سوم در همین گفتگو محاسبه شود.</p>
-      <?php if (!$user): ?><p class="muted">این محاسبه بدون ورود، در مرورگر انجام می‌شود.</p><?php endif; ?>
+      <p>دو مقدار را وارد کنید و فیلد سوم را خالی بگذارید.</p>
       <form id="workspace-calculate" <?= !$user ? 'data-guest' : '' ?>>
-        <label for="workspace-voltage">ولتاژ (V)</label><input id="workspace-voltage" name="voltage" type="number" step="any" dir="ltr">
-        <label for="workspace-current">جریان (A)</label><input id="workspace-current" name="current" type="number" step="any" dir="ltr">
-        <label for="workspace-resistance">مقاومت (Ω)</label><input id="workspace-resistance" name="resistance" type="number" step="any" min="0" dir="ltr">
-        <button type="submit" class="btn btn-primary">محاسبه</button>
+        <div><label for="workspace-voltage">ولتاژ</label><div class="workspace-unit"><input id="workspace-voltage" name="voltage" type="number" step="any" inputmode="decimal" dir="ltr"><span>V</span></div></div>
+        <div><label for="workspace-current">جریان</label><div class="workspace-unit"><input id="workspace-current" name="current" type="number" step="any" inputmode="decimal" dir="ltr"><span>A</span></div></div>
+        <div><label for="workspace-resistance">مقاومت</label><div class="workspace-unit"><input id="workspace-resistance" name="resistance" type="number" step="any" min="0" inputmode="decimal" dir="ltr"><span>Ω</span></div></div>
+        <button type="submit" class="btn workspace-calc-button">محاسبه مقدار سوم</button>
       </form>
       <output id="workspace-calc-output" aria-live="polite"></output>
     </aside>
@@ -251,7 +262,7 @@ document.querySelectorAll('.btn-del-proj').forEach(btn => {
 <script type="module" src="/assets/js/workspace-navigation.js"></script>
 <?php
 View::render('میزکار', ob_get_clean(), [
-    'css' => ['/assets/css/engineering-workspace.css?v=4'], 'hide_nav' => true, 'hide_footer' => true,
+    'css' => ['/assets/css/workspace-studio.css'], 'hide_nav' => true, 'hide_footer' => true,
     'body_class' => 'workspace-page',
     'seo' => !$user && $auth === null && $tab === 'assistant' ? [
         'canonical' => 'https://mohandesyar.minatronic.ir/',

@@ -11,17 +11,16 @@ ob_start();
 ?>
 <div class="<?= !empty($workspaceSection) ? 'workspace-tool-content' : 'container' ?>"<?= !empty($workspaceSection) ? '' : ' style="padding:1.5rem 0 3rem"' ?>>
   <div class="section-head">
-    <h2>KiCad Project Inspector</h2>
-    <p><strong>موتور EDA درون‌سورس مهندس‌یار (سازگار با KiCad)</strong> — پارس S-expression، ۲بعدی/۳بعدی، ERC/DRC، GLB. بدون VPS.
-      <a href="/tools/eda-engine.php">وضعیت موتور</a></p>
+    <h2>بازبینی پروژه KiCad</h2>
+    <p>فایل پروژه یا برد را وارد کنید تا ساختار، شماتیک، نمای برد و گزارش بررسی اولیه را ببینید.</p>
   </div>
-  <div class="alert alert-warn" style="width:auto">GUI دسکتاپ KiCad نیست؛ ERC/DRC رسمی یا CAM تأیید fab ادعا نمی‌شود. Gerber بومی از <a href="/tools/pcb-auto.php">PCB Auto</a>.</div>
+  <div class="alert alert-warn" style="width:auto">برای تأیید نهایی، ERC و DRC رسمی را در KiCad اجرا کنید.</div>
   <?php if ($worker['enabled']): ?>
   <div class="alert alert-ok" style="width:auto">Worker پیکربندی شده — اختیاری برای ارتقا. مسیر پیش‌فرض همان موتور بومی است.</div>
   <?php endif; ?>
 
   <div class="panel">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="tool-columns"<?= !empty($workspaceSection) ? '' : ' style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:1rem"' ?>>
       <div>
         <label class="muted small">ZIP پروژه KiCad</label>
         <input type="file" id="zipFile" accept=".zip,application/zip">

@@ -13,14 +13,12 @@ ob_start();
 ?>
 <div class="<?= !empty($workspaceSection) ? 'workspace-tool-content' : 'container' ?>"<?= !empty($workspaceSection) ? '' : ' style="padding:1.5rem 0 3rem"' ?>>
   <div class="section-head">
-    <h2>PCB Auto Designer</h2>
-    <p>موتور EDA درون‌سورس مهندس‌یار (سازگار با KiCad) — Place + Route + Gerber/Excellon + ERC/DRC در مرورگر. مناسب cPanel اشتراکی؛ بدون VPS.</p>
+    <h2>طراحی برد و نمای سه‌بعدی</h2>
+    <p>ابعاد برد و فهرست قطعات را وارد کنید، مسیرها را بسازید و نتیجه را در نمای دوبعدی و سه‌بعدی ببینید.</p>
   </div>
 
   <div class="alert alert-warn" style="width:auto">
-    <strong>موتور EDA درون‌سورس مهندس‌یار (سازگار با KiCad) — نه GUI دسکتاپ KiCad / Freerouting.</strong>
-    فایل‌سازگار (.kicad_pcb) + مسیریاب maze/A* + Gerber RS-274X/Excellon بومی. جایگزین CAM تأیید صنعتی یا DRC رسمی KiCad نیست.
-    وضعیت موتور: <a href="/tools/eda-engine.php">صفحه Engine</a>.
+    پیش از ساخت برد، خروجی را با DRC رسمی KiCad و ابزار CAM بررسی کنید. <a href="/tools/eda-engine.php">جزئیات موتور طراحی</a>
   </div>
 
   <div class="panel" style="margin-bottom:1rem">
