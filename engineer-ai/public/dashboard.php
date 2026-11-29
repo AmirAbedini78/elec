@@ -11,22 +11,35 @@ use Myar\Models\Project;
 use Myar\Services\AI\AiOrchestrator;
 use Myar\Services\Engineering\EngineeringWorkerClient;
 
-require_login();
 $user = AuthService::user();
-$projects = Project::listForUser((int)$user['id']);
-$convs = Conversation::listForUser((int)$user['id'], 8);
-$providers = AiOrchestrator::providersAvailable();
-$worker = EngineeringWorkerClient::status();
+header('Cache-Control: private, no-store');
+$projects = $user ? Project::listForUser((int) $user['id']) : [];
+$convs = $user ? Conversation::listForUser((int) $user['id'], 8) : [];
+$providers = $user ? AiOrchestrator::providersAvailable() : [];
+$worker = $user ? EngineeringWorkerClient::status() : ['enabled' => false];
 $sections = [
     'assistant' => ['دستیار', null],
     'design' => ['مسیر طراحی', 'design-path.php'],
     'pcb' => ['برد و سه‌بعدی', 'pcb-auto.php'],
     'kicad' => ['بازبینی KiCad', 'kicad.php'],
-    'projects' => ['پروژه‌ها و ابزارها', null],
 ];
+if ($user) {
+    $sections['projects'] = ['پروژه‌ها', null];
+    $sections['account'] = ['حساب کاربری', null];
+}
 $tab = $_GET['tab'] ?? 'assistant';
+$auth = !$user && is_string($_GET['auth'] ?? null) && in_array($_GET['auth'], ['login', 'register'], true) ? $_GET['auth'] : null;
 if (!is_string($tab) || !isset($sections[$tab])) {
     $tab = 'assistant';
+}
+$authHtml = '';
+if ($auth !== null) {
+    $authHtml = (static function (string $file): string {
+        $workspaceAuth = true;
+        ob_start();
+        require __DIR__ . '/' . $file . '.php';
+        return ob_get_clean();
+    })($auth);
 }
 $conversation = filter_var($_GET['conversation'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $tabUrl = static function (string $section) use ($conversation): string {
@@ -34,32 +47,52 @@ $tabUrl = static function (string $section) use ($conversation): string {
     if ($conversation !== false) {
         $query['conversation'] = $conversation;
     }
-    return '/dashboard.php' . ($query ? '?' . http_build_query($query) : '');
+    return '/' . ($query ? '?' . http_build_query($query) : '');
 };
 
 ob_start();
 ?>
 <main class="engineering-workspace" dir="rtl">
   <header class="workspace-heading">
-    <a class="workspace-brand" href="/dashboard.php">
+    <a class="workspace-brand" href="/" data-workspace-link>
       <span class="brand-mark" aria-hidden="true"></span>
       <div><strong>مهندس‌یار</strong><span>میزکار مهندسی</span></div>
     </a>
-    <div class="workspace-account"><span><?= e($user['full_name']) ?></span><a href="/logout.php">خروج</a></div>
+    <div class="workspace-account">
+      <?php if ($user): ?>
+        <a href="/?tab=account" data-workspace-link><?= e($user['full_name']) ?></a>
+      <?php else: ?>
+        <a href="/?auth=login" data-workspace-link>ورود</a><a class="workspace-signup" href="/?auth=register" data-workspace-link>ساخت حساب</a>
+      <?php endif; ?>
+    </div>
   </header>
   <nav class="workspace-tabs" aria-label="بخش‌های میزکار">
     <?php foreach ($sections as $key => [$label]): ?>
-      <a href="<?= e($tabUrl($key)) ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+      <a href="<?= e($tabUrl($key)) ?>" data-workspace-link <?= $auth === null && $key === $tab ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
     <?php endforeach; ?>
   </nav>
-  <?php if ($tab === 'assistant'): ?>
+  <div class="workspace-content" id="workspace-content">
+  <?php if ($auth !== null): ?>
+    <?= $authHtml ?>
+  <?php elseif (!$user && $tab !== 'assistant'): ?>
+    <section class="workspace-intro">
+      <h1><?= e($sections[$tab][0]) ?></h1>
+      <p>برای ایجاد طرح، بارگذاری فایل پروژه و ذخیره نتیجه، وارد حساب مهندس‌یار شوید.</p>
+      <a class="btn btn-primary" href="/?auth=login" data-workspace-link>ورود به میزکار</a>
+    </section>
+  <?php elseif ($tab === 'assistant'): ?>
+  <section class="workspace-intro">
+    <h1>میزکار مهندسی الکترونیک</h1>
+    <p>طراحی مدار، بازبینی KiCad و محاسبات مهندسی را از همین‌جا شروع کنید.</p>
+  </section>
   <section class="workspace-assistant" aria-label="دستیار مهندسی">
     <div class="panel workspace-chat">
       <div class="workspace-chat-head">
         <h2>گفتگو با دستیار</h2>
-        <button type="button" id="workspace-new-chat" class="btn btn-ghost btn-sm">گفتگوی تازه</button>
+        <?php if ($user): ?><button type="button" id="workspace-new-chat" class="btn btn-ghost btn-sm">گفتگوی تازه</button><?php endif; ?>
       </div>
       <div id="workspace-chat-log" class="chat-box" role="log" aria-label="پیام‌های گفتگو"></div>
+      <?php if ($user): ?>
       <form id="workspace-chat-form">
         <label for="workspace-message">پیام</label>
         <textarea id="workspace-message" required maxlength="3000" rows="3" placeholder="مثلاً با ۱۲ ولت و ۶ اهم، جریان چقدر است؟"></textarea>
@@ -70,19 +103,27 @@ ob_start();
         </div>
       </form>
       <p id="workspace-status" role="status"><?= !$providers ? 'ارائه‌دهنده AI تنظیم نشده است. محاسبه دستی در دسترس است.' : '' ?></p>
+      <?php else: ?>
+      <div class="workspace-guest-action">
+        <p>برای گفتگو با دستیار و ذخیره نتایج، وارد حساب شوید.</p>
+        <a class="btn btn-primary" href="/?auth=login" data-workspace-link>ورود و شروع گفتگو</a>
+      </div>
+      <?php endif; ?>
     </div>
     <aside class="panel workspace-manual">
       <h2>محاسبه قانون اهم</h2>
       <p>دو مقدار را وارد کنید تا مقدار سوم در همین گفتگو محاسبه شود.</p>
-      <form id="workspace-calculate">
+      <?php if (!$user): ?><p class="muted">این محاسبه بدون ورود، در مرورگر انجام می‌شود.</p><?php endif; ?>
+      <form id="workspace-calculate" <?= !$user ? 'data-guest' : '' ?>>
         <label for="workspace-voltage">ولتاژ (V)</label><input id="workspace-voltage" name="voltage" type="number" step="any" dir="ltr">
         <label for="workspace-current">جریان (A)</label><input id="workspace-current" name="current" type="number" step="any" dir="ltr">
         <label for="workspace-resistance">مقاومت (Ω)</label><input id="workspace-resistance" name="resistance" type="number" step="any" min="0" dir="ltr">
         <button type="submit" class="btn btn-primary">محاسبه</button>
       </form>
+      <output id="workspace-calc-output" aria-live="polite"></output>
     </aside>
   </section>
-  <script type="module" src="/assets/js/engineering-workspace.js"></script>
+  <script type="module" data-workspace-repeat src="/assets/js/engineering-workspace.js?v=4"></script>
   <?php elseif ($sections[$tab][1] !== null): ?>
     <section class="workspace-tool" aria-label="<?= e($sections[$tab][0]) ?>">
       <?php
@@ -91,6 +132,13 @@ ob_start();
           require __DIR__ . '/tools/' . $workspaceTool;
       })($sections[$tab][1]);
       ?>
+    </section>
+  <?php elseif ($tab === 'account'): ?>
+    <section class="workspace-intro"><h1>حساب کاربری</h1><p>اطلاعات نشست و دسترسی به پروژه‌ها و گفتگوهای شما.</p></section>
+    <section class="panel workspace-profile" aria-label="مشخصات حساب">
+      <dl><dt>نام</dt><dd><?= e($user['full_name']) ?></dd><dt>ایمیل</dt><dd dir="ltr"><?= e($user['email']) ?></dd></dl>
+      <a class="btn btn-ghost" href="<?= e($tabUrl('projects')) ?>" data-workspace-link>پروژه‌ها و گفتگوها</a>
+      <a class="btn btn-ghost" href="/logout.php">خروج از حساب</a>
     </section>
   <?php else: ?>
   <section class="workspace-projects" aria-label="پروژه‌ها و ابزارها">
@@ -165,7 +213,7 @@ ob_start();
             <?php foreach ($convs as $c): ?>
               <li>
                 <?php if ($c['tool_slug'] === 'workspace'): ?>
-                  <a href="/dashboard.php?conversation=<?= (int) $c['id'] ?>"><?= e($c['title'] ?: 'گفتگوی میزکار') ?></a>
+                  <a data-workspace-link href="/?conversation=<?= (int) $c['id'] ?>"><?= e($c['title'] ?: 'گفتگوی میزکار') ?></a>
                 <?php else: ?>
                   <?= e($c['title'] ?: $c['tool_slug']) ?>
                 <?php endif; ?>
@@ -198,9 +246,20 @@ document.querySelectorAll('.btn-del-proj').forEach(btn => {
 });
 </script>
   <?php endif; ?>
+  </div>
 </main>
+<script type="module" src="/assets/js/workspace-navigation.js"></script>
 <?php
 View::render('میزکار', ob_get_clean(), [
-    'css' => ['/assets/css/engineering-workspace.css'], 'hide_nav' => true, 'hide_footer' => true,
+    'css' => ['/assets/css/engineering-workspace.css?v=4'], 'hide_nav' => true, 'hide_footer' => true,
     'body_class' => 'workspace-page',
+    'seo' => !$user && $auth === null && $tab === 'assistant' ? [
+        'canonical' => 'https://mohandesyar.minatronic.ir/',
+        'description' => 'میزکار فارسی مهندسی الکترونیک برای طراحی مدار، بازبینی KiCad و محاسبات مهندسی.',
+        'structured' => [
+            '@context' => 'https://schema.org', '@type' => 'WebApplication',
+            'name' => app_name(), 'url' => 'https://mohandesyar.minatronic.ir/',
+            'applicationCategory' => 'EngineeringApplication', 'operatingSystem' => 'Any', 'inLanguage' => 'fa',
+        ],
+    ] : null,
 ]);

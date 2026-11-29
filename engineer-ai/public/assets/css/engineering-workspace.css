@@ -24,6 +24,28 @@
 .workspace-tool-content .section-head { margin: 0 0 1rem; }
 .workspace-tool-content .section-head p { max-width: 70ch; }
 .workspace-projects .dash-cards { gap: 1rem; }
+.workspace-page { background: #101720; }
+.workspace-heading { min-height: 68px; }
+.workspace-tabs { margin-bottom: 0; }
+.workspace-content { padding-block: clamp(1.2rem, 2.6vw, 2.4rem); }
+.workspace-intro { margin-block: 0 1.75rem; }
+.workspace-intro h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.75rem); line-height: 1.45; }
+.workspace-intro p { color: #bcc9da; margin: .45rem 0 0; font-size: clamp(.94rem, 1.5vw, 1.08rem); }
+.workspace-intro a.btn { display: inline-flex; margin-top: 1rem; }
+.workspace-account .workspace-signup { color: #102139; background: #aecfff; border-color: #aecfff; font-weight: 700; }
+.workspace-guest-action { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
+.workspace-guest-action p { margin: 0; color: #bbc9db; }
+.workspace-chat .chat-box:empty { display: none; }
+.workspace-chat-head { margin-block-end: 1rem; }
+.workspace-chat textarea { min-height: 5.5rem; resize: vertical; }
+.workspace-chat-actions label { font-size: .86rem; }
+.workspace-manual output:not(:empty) { display: block; background: #0e1824; padding: .6rem; border-radius: .5rem; margin-block-start: .75rem; overflow-wrap: anywhere; }
+.workspace-auth { width: min(100%, 440px); margin: 0 auto; }
+.workspace-profile { max-width: 46rem; }
+.workspace-profile dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .75rem 1.2rem; }
+.workspace-profile dd { margin: 0; overflow-wrap: anywhere; }
+.workspace-profile dd[dir=ltr] { text-align: right; }
+.workspace-profile .btn { margin-block-start: .5rem; }
 @media (max-width: 760px) {
   .workspace-assistant { grid-template-columns: minmax(0, 1fr); }
   .workspace-tabs { gap: .9rem; }

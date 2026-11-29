@@ -1,5 +1,29 @@
 import { api } from './app.js';
 
+const guestCalc = document.querySelector('#workspace-calculate[data-guest]');
+if (guestCalc) {
+  guestCalc.addEventListener('submit', event => {
+    event.preventDefault();
+    const result = document.getElementById('workspace-calc-output');
+    const values = Object.fromEntries([...new FormData(guestCalc)]
+      .filter(([, value]) => value !== '').map(([key, value]) => [key, Number(value)]));
+    const { voltage, current, resistance } = values;
+    if (Object.keys(values).length !== 2 || Object.values(values).some(value => !Number.isFinite(value) || Math.abs(value) > 1e15)) {
+      result.textContent = 'دقیقاً دو مقدار معتبر وارد کنید.';
+      return;
+    }
+    if (resistance <= 0 || (resistance === undefined && current === 0)) {
+      result.textContent = 'مقاومت باید مثبت باشد و جریان برای محاسبه مقاومت نباید صفر باشد.';
+      return;
+    }
+    const [value, unit] = voltage === undefined ? [current * resistance, 'V']
+      : current === undefined ? [voltage / resistance, 'A']
+      : [voltage / current, 'Ω'];
+    result.textContent = Number.isFinite(value) && (unit !== 'Ω' || value > 0)
+      ? new Intl.NumberFormat('fa-IR', { maximumSignificantDigits: 10 }).format(value) + ' ' + unit
+      : 'محاسبه با این ورودی‌ها ممکن نیست.';
+  });
+} else if (document.getElementById('workspace-chat-form')) {
 const log = document.getElementById('workspace-chat-log');
 const status = document.getElementById('workspace-status');
 const chat = document.getElementById('workspace-chat-form');
@@ -98,4 +122,6 @@ startNew.addEventListener('click', () => {
 if (conversationId !== null) {
   const response = await request({ action: 'history' });
   for (const entry of response?.history ?? []) append(entry.role, entry.content);
+}
+
 }

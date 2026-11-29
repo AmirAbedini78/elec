@@ -80,7 +80,7 @@ ob_start();
   </div>
 </div>
 <style>@media(max-width:800px){.k-grid{grid-template-columns:1fr!important}}</style>
-<script type="module" src="/assets/js/kicad.js"></script>
+<script type="module" data-workspace-repeat src="/assets/js/kicad.js"></script>
 <?php
 $toolHtml = ob_get_clean();
 if (!empty($workspaceSection)) {

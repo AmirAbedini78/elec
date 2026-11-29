@@ -55,7 +55,7 @@ ob_start();
       <button class="btn btn-primary" type="button" id="btnRun">اجرای Place + Route</button>
       <button class="btn btn-secondary btn-sm" type="button" id="btnDemoNet">بارگذاری نت‌لیست Demo</button>
       <button class="btn btn-ghost btn-sm" type="button" id="btnLoadBomDemo">BOM نمونه از سرور</button>
-      <a class="btn btn-ghost btn-sm" href="<?= !empty($workspaceSection) ? '/dashboard.php?tab=design' : '/tools/design-path.php' ?>">مسیر طراحی (گام ۶)</a>
+      <a class="btn btn-ghost btn-sm" href="<?= !empty($workspaceSection) ? '/?tab=design' : '/tools/design-path.php' ?>">مسیر طراحی (گام ۶)</a>
     </div>
     <div style="margin-top:1rem">
       <div class="muted small" id="progressLabel">آماده</div>
