@@ -173,7 +173,7 @@ export function parseKicadPcb(text) {
     if (o.type === 'circle') { consider(o.c.x - o.r, o.c.y - o.r); consider(o.c.x + o.r, o.c.y + o.r); }
     if (o.type === 'poly') o.points.forEach((p) => consider(p.x, p.y));
   }
-  for (const f of footprints) {
+  if (!outline.length) for (const f of footprints) {
     consider(f.bbox.minX, f.bbox.minY); consider(f.bbox.maxX, f.bbox.maxY);
   }
   if (!Number.isFinite(bx0)) { bx0 = 0; by0 = 0; bx1 = 100; by1 = 80; }
@@ -186,6 +186,7 @@ export function parseKicadPcb(text) {
     footprints,
     tracks,
     outline,
+    thickness: numAt(findOne(findOne(tree, 'general') || [], 'thickness') || ['thickness', 1.6], 1, 1.6),
     nets,
     zones,
     bounds: { minX: bx0, minY: by0, maxX: bx1, maxY: by1, w: bx1 - bx0, h: by1 - by0 },

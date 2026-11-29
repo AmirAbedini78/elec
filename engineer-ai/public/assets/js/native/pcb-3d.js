@@ -6,6 +6,33 @@ import * as THREE from '/assets/vendor/three/three.module.min.js';
 import { OrbitControls } from '/assets/vendor/three/OrbitControls.js';
 import { GLTFExporter } from '/assets/vendor/three/GLTFExporter.js';
 
+function substrateGeometry(outline, cx, cy, w, h, thickness) {
+  const shape = new THREE.Shape();
+  const boundary = outline?.length === 1 ? outline[0] : null;
+  let points;
+  if (boundary?.type === 'rect') {
+    const { a, b } = boundary;
+    points = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }];
+  } else if (boundary?.type === 'poly') {
+    points = boundary.points;
+  } else if (boundary?.type === 'circle' && boundary.r > 0) {
+    shape.absarc(boundary.c.x - cx, cy - boundary.c.y, boundary.r, 0, Math.PI * 2);
+  } else {
+    return new THREE.BoxGeometry(w, thickness, h);
+  }
+  if (points) {
+    if (points.length < 3) return new THREE.BoxGeometry(w, thickness, h);
+    points.forEach((point, index) => {
+      shape[index === 0 ? 'moveTo' : 'lineTo'](point.x - cx, cy - point.y);
+    });
+    shape.closePath();
+  }
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: 32 });
+  geometry.translate(0, 0, -thickness / 2);
+  geometry.rotateX(-Math.PI / 2);
+  return geometry;
+}
+
 export class Pcb3DViewer {
   constructor(container, opts = {}) {
     this.container = container;
@@ -13,14 +40,14 @@ export class Pcb3DViewer {
     this.explode = 0;
     this._footprintMeshes = [];
     const w = container.clientWidth || 640;
-    const h = opts.height || 420;
+    const h = opts.height || container.clientHeight || 420;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0a101a);
     this.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 5000);
     this.camera.position.set(80, 80, 80);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-    this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(w, h);
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -34,17 +61,20 @@ export class Pcb3DViewer {
     this._running = true;
     const tick = () => {
       if (!this._running) return;
-      requestAnimationFrame(tick);
+      this._frame = requestAnimationFrame(tick);
+      if (!container.isConnected || !container.clientWidth) return;
       this.controls.update();
       this.renderer.render(this.scene, this.camera);
     };
     tick();
-    window.addEventListener('resize', () => this._onResize());
+    this._resizeObserver = new ResizeObserver(() => this._onResize());
+    this._resizeObserver.observe(container);
   }
 
   _onResize() {
-    const w = this.container.clientWidth || 640;
-    const h = this.renderer.domElement.height;
+    const w = this.container.clientWidth;
+    const h = this.container.clientHeight;
+    if (!w || !h) return;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
@@ -52,6 +82,10 @@ export class Pcb3DViewer {
 
   dispose() {
     this._running = false;
+    cancelAnimationFrame(this._frame);
+    this._resizeObserver.disconnect();
+    this.controls.dispose();
+    this.clear();
     this.renderer.dispose();
   }
 
@@ -77,10 +111,10 @@ export class Pcb3DViewer {
     const cy = (b.minY + b.maxY) / 2;
     const boardW = Math.max(b.w, 1);
     const boardH = Math.max(b.h, 1);
-    const thickness = 1.6;
+    const thickness = pcb.thickness > 0 && pcb.thickness <= 20 ? pcb.thickness : 1.6;
 
     // substrate
-    const boardGeom = new THREE.BoxGeometry(boardW, thickness, boardH);
+    const boardGeom = substrateGeometry(pcb.outline, cx, cy, boardW, boardH, thickness);
     const boardMat = new THREE.MeshStandardMaterial({ color: 0x1a5c3a, metalness: 0.1, roughness: 0.65 });
     const board = new THREE.Mesh(boardGeom, boardMat);
     board.position.set(0, 0, 0);
@@ -102,10 +136,12 @@ export class Pcb3DViewer {
         const r = Math.max((t.width || 0.8) / 2, 0.15);
         const v = new THREE.Mesh(new THREE.CylinderGeometry(r, r, thickness + 0.15, 12), cuTop);
         v.position.set(t.start.x - cx, 0, t.start.y - cy);
+        v.userData.layer = 'via';
         this.root.add(v);
         // annular ring discs
         const ring = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.15, r * 1.15, 0.04, 12), cuTop);
         ring.position.set(t.start.x - cx, thickness / 2 + 0.02, t.start.y - cy);
+        ring.userData.layer = 'via';
         this.root.add(ring);
         continue;
       }
@@ -121,6 +157,7 @@ export class Pcb3DViewer {
       );
       bar.position.set(midX, isBack ? -(thickness / 2 + 0.03) : thickness / 2 + 0.03, midY);
       bar.rotation.y = -ang;
+      bar.userData.layer = t.layer;
       this.root.add(bar);
     }
 
@@ -137,6 +174,7 @@ export class Pcb3DViewer {
       mesh.position.set(x, thickness / 2 + fhgt / 2, z);
       mesh.userData.baseY = mesh.position.y;
       mesh.userData.ref = f.ref;
+      mesh.userData.layer = 'components';
       this.root.add(mesh);
       this._footprintMeshes.push(mesh);
       for (const p of (f.pads || []).slice(0, 64)) {
@@ -144,14 +182,33 @@ export class Pcb3DViewer {
         const ph = Math.max(p.h || 0.5, 0.2);
         const pad = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.05, ph), padMat);
         pad.position.set(p.x - cx, thickness / 2 + 0.035, p.y - cy);
+        pad.userData.layer = 'components';
         this.root.add(pad);
       }
     }
 
-    const span = Math.max(boardW, boardH);
-    this.camera.position.set(span * 0.9, span * 0.8, span * 0.9);
+    this.span = Math.max(boardW, boardH);
+    this.setView('fit');
+  }
+
+  setView(view) {
+    const span = (this.span || 60) * Math.max(1, 0.8 / this.camera.aspect);
+    if (view === 'top') this.camera.position.set(0, span * 1.6, span * 0.0001);
+    else if (view === 'bottom') this.camera.position.set(0, -span * 1.6, span * 0.0001);
+    else this.camera.position.set(span * 0.95, span * 1.05, span * 0.93);
     this.controls.target.set(0, 0, 0);
     this.controls.update();
+  }
+
+  zoom(factor) {
+    this.camera.position.sub(this.controls.target).multiplyScalar(factor).add(this.controls.target);
+    this.controls.update();
+  }
+
+  setLayers(layers) {
+    this.root.children.forEach((mesh) => {
+      mesh.visible = layers[mesh.userData.layer] !== false;
+    });
   }
 
   setExplode(amount) {

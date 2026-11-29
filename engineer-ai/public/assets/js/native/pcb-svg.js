@@ -14,6 +14,7 @@ export function pcbToSvg(pcb, opts = {}) {
   const tx = (x) => x - b.minX + pad;
   const ty = (y) => y - b.minY + pad;
   const parts = [];
+  const visible = (layer) => opts.layers?.[layer] !== false;
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="100%" style="background:#0a101a">`);
   parts.push(`<title>${esc(pcb.disclaimer || 'MohandesYar PCB preview')}</title>`);
 
@@ -33,18 +34,28 @@ export function pcbToSvg(pcb, opts = {}) {
 
   // tracks
   for (const t of pcb.tracks || []) {
+    if (!visible(t.via ? 'via' : t.layer)) continue;
     if (t.via) {
       parts.push(`<circle cx="${tx(t.start.x)}" cy="${ty(t.start.y)}" r="${Math.max(t.width / 2, 0.2)}" fill="#c47a3a"/>`);
     } else {
-      parts.push(`<line x1="${tx(t.start.x)}" y1="${ty(t.start.y)}" x2="${tx(t.end.x)}" y2="${ty(t.end.y)}" stroke="#c47a3a" stroke-width="${Math.max(t.width, 0.1)}" stroke-linecap="round"/>`);
+      const color = t.layer === 'B.Cu' ? '#74a6f7' : '#e7a34f';
+      parts.push(`<line x1="${tx(t.start.x)}" y1="${ty(t.start.y)}" x2="${tx(t.end.x)}" y2="${ty(t.end.y)}" stroke="${color}" stroke-width="${Math.max(t.width, 0.1)}" stroke-linecap="round"/>`);
     }
   }
 
   // footprints
   for (const f of pcb.footprints || []) {
+    if (!visible('components')) break;
     const x = tx(f.bbox.minX); const y = ty(f.bbox.minY);
-    parts.push(`<rect x="${x}" y="${y}" width="${Math.max(f.bbox.w, 0.4)}" height="${Math.max(f.bbox.h, 0.4)}" fill="rgba(100,140,220,0.35)" stroke="#9bb6f0" stroke-width="0.15"/>`);
+    const selected = opts.selected === f.ref;
+    parts.push(`<g data-part="${esc(f.ref || '')}"><rect x="${x}" y="${y}" width="${Math.max(f.bbox.w, 0.4)}" height="${Math.max(f.bbox.h, 0.4)}" fill="rgba(100,140,220,0.2)" stroke="${selected ? '#91f2dc' : '#9bb6f0'}" stroke-width="${selected ? 0.4 : 0.15}"/>`);
+    for (const p of f.pads || []) {
+      const width = Math.max(p.w || 0.5, 0.15);
+      const height = Math.max(p.h || 0.5, 0.15);
+      parts.push(`<rect x="${tx(p.x) - width / 2}" y="${ty(p.y) - height / 2}" width="${width}" height="${height}" rx="0.08" fill="#cbd8e2"/>`);
+    }
     if (f.ref) parts.push(`<text x="${tx(f.at.x)}" y="${ty(f.at.y)}" font-size="0.9" fill="#e9eef7" text-anchor="middle" font-family="monospace">${esc(f.ref)}</text>`);
+    parts.push('</g>');
   }
 
   parts.push('</svg>');

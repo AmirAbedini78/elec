@@ -18,6 +18,7 @@ $convs = $user ? Conversation::listForUser((int) $user['id'], 8) : [];
 $providers = $user ? AiOrchestrator::providersAvailable() : [];
 $worker = $user ? EngineeringWorkerClient::status() : ['enabled' => false];
 $sections = [
+    'studio' => ['استودیو برد', null],
     'assistant' => ['دستیار', null],
     'design' => ['مسیر طراحی', 'design-path.php'],
     'pcb' => ['برد و سه‌بعدی', 'pcb-auto.php'],
@@ -27,10 +28,10 @@ if ($user) {
     $sections['projects'] = ['پروژه‌ها', null];
     $sections['account'] = ['حساب کاربری', null];
 }
-$tab = $_GET['tab'] ?? 'assistant';
+$tab = $_GET['tab'] ?? 'studio';
 $auth = !$user && is_string($_GET['auth'] ?? null) && in_array($_GET['auth'], ['login', 'register'], true) ? $_GET['auth'] : null;
 if (!is_string($tab) || !isset($sections[$tab])) {
-    $tab = 'assistant';
+    $tab = 'studio';
 }
 $authHtml = '';
 if ($auth !== null) {
@@ -43,7 +44,7 @@ if ($auth !== null) {
 }
 $conversation = filter_var($_GET['conversation'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $tabUrl = static function (string $section) use ($conversation): string {
-    $query = $section === 'assistant' ? [] : ['tab' => $section];
+    $query = $section === 'studio' ? [] : ['tab' => $section];
     if ($conversation !== false) {
         $query['conversation'] = $conversation;
     }
@@ -75,6 +76,8 @@ ob_start();
   <div class="workspace-content" id="workspace-content" tabindex="-1">
   <?php if ($auth !== null): ?>
     <?= $authHtml ?>
+  <?php elseif ($tab === 'studio'): ?>
+    <?php require __DIR__ . '/views/board-studio.php'; ?>
   <?php elseif (!$user && $tab !== 'assistant'): ?>
     <section class="workspace-intro">
       <h1><?= e($sections[$tab][0]) ?></h1>
@@ -262,9 +265,9 @@ document.querySelectorAll('.btn-del-proj').forEach(btn => {
 <script type="module" src="/assets/js/workspace-navigation.js"></script>
 <?php
 View::render('میزکار', ob_get_clean(), [
-    'css' => ['/assets/css/workspace-studio.css'], 'hide_nav' => true, 'hide_footer' => true,
+    'css' => ['/assets/css/workspace-studio.css', '/assets/css/board-studio.css'], 'hide_nav' => true, 'hide_footer' => true,
     'body_class' => 'workspace-page',
-    'seo' => !$user && $auth === null && $tab === 'assistant' ? [
+    'seo' => !$user && $auth === null && $tab === 'studio' ? [
         'canonical' => 'https://mohandesyar.minatronic.ir/',
         'description' => 'میزکار فارسی مهندسی الکترونیک برای طراحی مدار، بازبینی KiCad و محاسبات مهندسی.',
         'structured' => [
