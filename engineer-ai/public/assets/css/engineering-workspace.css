@@ -1,0 +1,29 @@
+.engineering-workspace { padding-block: 1.5rem 2rem; }
+.engineering-workspace [hidden], #panel-projects[hidden] { display: none !important; }
+.workspace-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: clamp(1.2rem, 3vw, 2.5rem); border: 1px solid #344a68;
+  border-radius: 1rem; background: linear-gradient(115deg, #12243a, #1e3653); color: #f3f7ff;
+}
+.workspace-heading h1, .workspace-heading p { margin: 0; }
+.workspace-heading p { color: #c0cfe3; margin-top: .4rem; }
+.workspace-tabs { display: flex; gap: .45rem; overflow-x: auto; margin-block: 1rem; padding: .3rem; }
+.workspace-tabs button {
+  font: inherit; white-space: nowrap; cursor: pointer; padding: .55rem .85rem;
+  border-radius: .65rem; border: 1px solid var(--line); background: #152339; color: #e2ebfa;
+}
+.workspace-tabs [aria-selected=true] { color: #102139; background: #a8d2ff; border-color: #a8d2ff; }
+.engineering-workspace :focus-visible { outline: 3px solid #84bfff; outline-offset: 3px; }
+.workspace-assistant { display: grid; grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); gap: 1rem; }
+.workspace-chat-head, .workspace-chat-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.workspace-chat-head h2, .workspace-manual h2 { margin: 0; }
+.workspace-chat .chat-box { min-height: 10rem; max-height: 24rem; overflow-y: auto; margin-block: 1rem; }
+.workspace-chat .bubble { white-space: pre-wrap; overflow-wrap: anywhere; }
+.workspace-chat form, .workspace-manual form { display: grid; gap: .55rem; }
+.workspace-chat textarea, .workspace-manual input {
+  width: 100%; padding: .65rem; border: 1px solid #43536a; border-radius: .55rem;
+  background: #0d1727; color: #eaf2fc; font: inherit;
+}
+.workspace-chat #workspace-status { margin-block: .6rem 0; min-height: 1.25rem; }
+#workspace-tool-frame { width: 100%; min-height: 72vh; border: 1px solid var(--line); border-radius: .8rem; }
+@media (max-width: 760px) { .workspace-assistant { grid-template-columns: minmax(0, 1fr); } }

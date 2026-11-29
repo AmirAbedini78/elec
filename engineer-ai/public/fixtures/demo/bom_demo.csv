@@ -1,0 +1,14 @@
+Part Number,Manufacturer,RefDes,Description,Qty,Package,Value,Footprint
+RC0603FR-0710KL,Yageo,R1 R2,10k 1% 0603 resistor,2,0603,10k,Resistor_SMD:R_0603
+RC0603FR-071K00L,Yageo,R3,1k 1% 0603 resistor,1,0603,1k,Resistor_SMD:R_0603
+C0603C104K5RACTU,KEMET,C1 C2 C3,100nF X7R 50V,3,0603,100nF,Capacitor_SMD:C_0603
+GRM188R60J106ME47D,Murata,C4 C5,10uF X5R 6.3V,2,0603,10uF,Capacitor_SMD:C_0603
+STM32F103C8T6,STMicroelectronics,U1,MCU Cortex-M3 72MHz,1,LQFP-48,,Package_QFP:LQFP-48_7x7mm_P0.5mm
+AMS1117-3.3,AMS,U2,3.3V LDO regulator,1,SOT-223,,Package_TO_SOT_SMD:SOT-223-3_TabPin2
+USBLC6-2SC6,STMicroelectronics,U3,USB ESD protection,1,SOT-23-6,,Package_TO_SOT_SMD:SOT-23-6
+USB_C_Receptacle_USB2.0_16P,GCT,J1,USB-C connector,1,SMD,,Connector:USB_C_Receptacle_USB2.0_16P
+Header_2x05,Generic,J2,SWD debug header,1,TH,,Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical
+B3F-1000,Omron,SW1,Tactile switch,1,TH,,Button_Switch_THT:SW_PUSH_6mm
+LED0603-RED,Kingbright,D1,Status LED red,1,0603,,LED_SMD:LED_0603_1608Metric
+ABS07-32.768KHZ-T,Abracon,Y1,32.768kHz crystal,1,SMD,,Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm
+MISSING-PART-DEMO,AcmeCorp,TP1,Unknown test point,1,TH,,TestPoint:TestPoint_Pad_D1.5mm

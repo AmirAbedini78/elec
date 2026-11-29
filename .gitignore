@@ -1,0 +1,65 @@
+# Secrets & local config
+config.local.php
+app/config/config.local.php
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+keys/
+secrets/
+
+# Runtime storage
+storage/uploads/**
+storage/private/**
+storage/logs/**
+!storage/uploads/
+!storage/private/
+!storage/logs/
+!storage/uploads/.gitkeep
+!storage/private/.gitkeep
+!storage/logs/.gitkeep
+uploads/
+logs/
+error_log
+**/error_log
+
+# Backups & dumps
+backups/
+*.sql.gz
+*.dump
+*.bak
+*.zip.bak
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Composer (optional local only — not required on host)
+/vendor/
+composer.lock
+
+# Node (local build only)
+node_modules/
+package-lock.json
+npm-debug.log
+tests/js/node_modules/
+
+# Install lock
+engineer-ai/public/install.lock
+
+# Optional heavy EDA CLI binaries (fetch scripts — do not commit multi-hundred-MB blobs)
+tools/eda-bin/bin/**
+!tools/eda-bin/bin/.gitkeep
+bin/eda/**
+
+# Optional ngspice WASM / large JS (scripts/fetch-ngspice-wasm.*)
+engineer-ai/public/vendor/eda/ngspice/*.js
+engineer-ai/public/vendor/eda/ngspice/*.wasm
+engineer-ai/public/vendor/eda/ngspice/*.map
+!engineer-ai/public/vendor/eda/ngspice/.gitkeep
+!engineer-ai/public/vendor/eda/ngspice/LICENSE-NOTES.txt

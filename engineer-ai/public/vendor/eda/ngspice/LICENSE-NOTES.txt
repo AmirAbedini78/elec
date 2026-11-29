@@ -1,0 +1,3 @@
+﻿ngspice WASM vendored for MohandesYar in-browser simulation.
+Upstream ngspice: mixed BSD / LGPL — https://ngspice.sourceforge.io/
+If missing, Spice-Lite (assets/js/eda/spice-solver.js) is used.
