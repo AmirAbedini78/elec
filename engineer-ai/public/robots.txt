@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /api/
+Disallow: /install.php
+Sitemap: https://mohandesyar.minatronic.ir/sitemap.xml

@@ -19,6 +19,7 @@ final class View
         $extraCss = $opts['css'] ?? [];
         $extraJs = $opts['js'] ?? [];
         $hideNav = !empty($opts['hide_nav']);
+        $seo = $opts['seo'] ?? null;
 
         header('Content-Type: text/html; charset=utf-8');
         header('X-Frame-Options: SAMEORIGIN');
@@ -32,6 +33,18 @@ final class View
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1220">
   <title><?= e($title) ?> | <?= e($app) ?></title>
+  <?php if (is_array($seo)): ?>
+  <meta name="description" content="<?= e($seo['description']) ?>">
+  <link rel="canonical" href="<?= e($seo['canonical']) ?>">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:title" content="<?= e($title . ' | ' . $app) ?>">
+  <meta property="og:description" content="<?= e($seo['description']) ?>">
+  <meta property="og:url" content="<?= e($seo['canonical']) ?>">
+  <script type="application/ld+json"><?= json_encode($seo['structured'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+  <?php else: ?>
+  <meta name="robots" content="noindex, follow">
+  <?php endif; ?>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -81,7 +94,6 @@ final class View
         <strong><?= e($app) ?></strong>
         <span class="muted"> — ابزارهای مهندسی الکترونیک با هوش مصنوعی</span>
       </div>
-      <div class="muted small">فاز ۱–۴ اسکفولد: BOM · دیتاشیت · PCB/Firmware/Signal · Circuit · Design Path</div>
     </div>
   </footer>
   <script>window.MYAR = { csrf: <?= json_encode(csrf_token(), JSON_UNESCAPED_UNICODE) ?>, user: <?= json_encode($user ? ['id'=>$user['id'],'name'=>$user['full_name']] : null, JSON_UNESCAPED_UNICODE) ?> };</script>

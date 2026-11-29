@@ -20,7 +20,6 @@ $worker = EngineeringWorkerClient::status();
 
 ob_start();
 ?>
-<link rel="stylesheet" href="/assets/css/engineering-workspace.css">
 <div class="container engineering-workspace" dir="rtl">
   <header class="workspace-heading">
     <div><h1>میزکار مهندسی</h1><p>طراحی، تحلیل و محاسبه در یک محیط کاری</p></div>
@@ -195,4 +194,4 @@ document.querySelectorAll('.btn-del-proj').forEach(btn => {
 });
 </script>
 <?php
-View::render('میزکار', ob_get_clean());
+View::render('میزکار', ob_get_clean(), ['css' => ['/assets/css/engineering-workspace.css']]);

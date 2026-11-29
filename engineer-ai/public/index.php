@@ -157,4 +157,22 @@ ob_start();
 </section>
 <?php
 $body = ob_get_clean();
-View::render('خانه', $body, ['body_class' => 'page-home']);
+$description = 'میزکار فارسی مهندسی الکترونیک برای بازبینی شماتیک و برد KiCad، تحلیل فهرست قطعات و کار با دیتاشیت.';
+$canonical = 'https://mohandesyar.minatronic.ir/';
+View::render('میزکار طراحی و تحلیل الکترونیک', $body, [
+    'body_class' => 'page-home',
+    'seo' => [
+        'description' => $description,
+        'canonical' => $canonical,
+        'structured' => [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebApplication',
+            'name' => app_name(),
+            'description' => $description,
+            'url' => $canonical,
+            'applicationCategory' => 'EngineeringApplication',
+            'operatingSystem' => 'Any',
+            'inLanguage' => 'fa',
+        ],
+    ],
+]);
