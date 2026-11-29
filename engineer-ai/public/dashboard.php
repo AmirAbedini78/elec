@@ -17,22 +17,43 @@ $projects = Project::listForUser((int)$user['id']);
 $convs = Conversation::listForUser((int)$user['id'], 8);
 $providers = AiOrchestrator::providersAvailable();
 $worker = EngineeringWorkerClient::status();
+$sections = [
+    'assistant' => ['دستیار', null],
+    'design' => ['مسیر طراحی', 'design-path.php'],
+    'pcb' => ['برد و سه‌بعدی', 'pcb-auto.php'],
+    'kicad' => ['بازبینی KiCad', 'kicad.php'],
+    'projects' => ['پروژه‌ها و ابزارها', null],
+];
+$tab = $_GET['tab'] ?? 'assistant';
+if (!is_string($tab) || !isset($sections[$tab])) {
+    $tab = 'assistant';
+}
+$conversation = filter_var($_GET['conversation'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$tabUrl = static function (string $section) use ($conversation): string {
+    $query = $section === 'assistant' ? [] : ['tab' => $section];
+    if ($conversation !== false) {
+        $query['conversation'] = $conversation;
+    }
+    return '/dashboard.php' . ($query ? '?' . http_build_query($query) : '');
+};
 
 ob_start();
 ?>
-<div class="container engineering-workspace" dir="rtl">
+<main class="engineering-workspace" dir="rtl">
   <header class="workspace-heading">
-    <div><h1>میزکار مهندسی</h1><p>طراحی، تحلیل و محاسبه در یک محیط کاری</p></div>
-    <span><?= e($user['full_name']) ?></span>
+    <a class="workspace-brand" href="/dashboard.php">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div><strong>مهندس‌یار</strong><span>میزکار مهندسی</span></div>
+    </a>
+    <div class="workspace-account"><span><?= e($user['full_name']) ?></span><a href="/logout.php">خروج</a></div>
   </header>
-  <div class="workspace-tabs" role="tablist" aria-label="ابزارهای مهندسی">
-    <button id="tab-assistant" role="tab" aria-controls="panel-assistant" aria-selected="true">دستیار</button>
-    <button id="tab-design" role="tab" aria-controls="panel-tool" aria-selected="false" tabindex="-1" data-tool="/tools/design-path.php">مسیر طراحی</button>
-    <button id="tab-pcb" role="tab" aria-controls="panel-tool" aria-selected="false" tabindex="-1" data-tool="/tools/pcb-auto.php">برد و سه‌بعدی</button>
-    <button id="tab-kicad" role="tab" aria-controls="panel-tool" aria-selected="false" tabindex="-1" data-tool="/tools/kicad.php">بازبینی KiCad</button>
-    <button id="tab-projects" role="tab" aria-controls="panel-projects" aria-selected="false" tabindex="-1">پروژه‌ها و ابزارها</button>
-  </div>
-  <section id="panel-assistant" role="tabpanel" aria-labelledby="tab-assistant" class="workspace-assistant">
+  <nav class="workspace-tabs" aria-label="بخش‌های میزکار">
+    <?php foreach ($sections as $key => [$label]): ?>
+      <a href="<?= e($tabUrl($key)) ?>" <?= $key === $tab ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach; ?>
+  </nav>
+  <?php if ($tab === 'assistant'): ?>
+  <section class="workspace-assistant" aria-label="دستیار مهندسی">
     <div class="panel workspace-chat">
       <div class="workspace-chat-head">
         <h2>گفتگو با دستیار</h2>
@@ -61,32 +82,18 @@ ob_start();
       </form>
     </aside>
   </section>
-  <section id="panel-tool" role="tabpanel" aria-labelledby="tab-design" hidden>
-    <p><a id="workspace-open-tool" target="_blank" rel="noopener">باز کردن ابزار در تب جدا</a></p>
-    <iframe id="workspace-tool-frame" title="ابزار مهندسی"></iframe>
-  </section>
-</div>
-<section id="panel-projects" role="tabpanel" aria-labelledby="tab-projects" hidden>
-<div class="container dash-grid">
-  <aside class="panel side-nav">
-    <h3 style="margin-top:0">میزکار</h3>
-    <a class="active" href="/dashboard.php">خلاصه</a>
-    <a href="/tools/bom.php">BOM Analyzer</a>
-    <a href="/tools/datasheet.php">Datasheet AI</a>
-    <a href="/tools/kicad.php">KiCad Inspector</a>
-    <a href="/tools/components.php">Component Finder</a>
-    <a href="/tools/pcb.php">PCB Reviewer</a>
-    <a href="/tools/firmware.php">Firmware AI</a>
-    <a href="/tools/signal.php">Signal Analyzer</a>
-    <a href="/tools/circuit.php">Circuit Designer</a>
-    <a href="/tools/design-path.php">مسیر طراحی</a>
-    <a href="/tools/pcb-auto.php">PCB Auto Designer</a>
-    <a href="/tools/eda-engine.php">موتور EDA</a>
-    <a href="/tools/copilot.php">AI Copilot</a>
-    <hr style="border-color:var(--line-soft);border-style:solid;border-width:1px 0 0;margin:1rem 0">
-    <p class="muted small">سلام، <?= e($user['full_name']) ?></p>
-  </aside>
-  <main>
+  <script type="module" src="/assets/js/engineering-workspace.js"></script>
+  <?php elseif ($sections[$tab][1] !== null): ?>
+    <section class="workspace-tool" aria-label="<?= e($sections[$tab][0]) ?>">
+      <?php
+      (static function (string $workspaceTool): void {
+          $workspaceSection = true;
+          require __DIR__ . '/tools/' . $workspaceTool;
+      })($sections[$tab][1]);
+      ?>
+    </section>
+  <?php else: ?>
+  <section class="workspace-projects" aria-label="پروژه‌ها و ابزارها">
     <?php if (!$worker['enabled']): ?>
     <div class="worker-banner">
       <span>⚙</span>
@@ -142,7 +149,7 @@ ob_start();
       <div class="panel">
         <h3>وضعیت AI</h3>
         <?php if (!$providers): ?>
-          <p class="muted">هیچ کلید AI روی سرور تنظیم نشده. از config.local.php مقادیر GROK_API_KEY / GEMINI_API_KEY را وارد کنید.</p>
+          <p class="muted">ارائه‌دهنده هوش مصنوعی هنوز در دسترس نیست.</p>
         <?php else: ?>
           <ul style="margin:0;padding-right:1.1rem">
             <?php foreach ($providers as $pr): ?>
@@ -169,11 +176,8 @@ ob_start();
         <?php endif; ?>
       </div>
     </div>
-  </main>
-</div>
-</section>
+  </section>
 <style>@media(max-width:800px){.dash-cards{grid-template-columns:1fr!important}}</style>
-<script type="module" src="/assets/js/engineering-workspace.js"></script>
 <script type="module">
 import { api } from '/assets/js/app.js';
 document.getElementById('btnNewProject')?.addEventListener('click', async () => {
@@ -193,5 +197,10 @@ document.querySelectorAll('.btn-del-proj').forEach(btn => {
   });
 });
 </script>
+  <?php endif; ?>
+</main>
 <?php
-View::render('میزکار', ob_get_clean(), ['css' => ['/assets/css/engineering-workspace.css']]);
+View::render('میزکار', ob_get_clean(), [
+    'css' => ['/assets/css/engineering-workspace.css'], 'hide_nav' => true, 'hide_footer' => true,
+    'body_class' => 'workspace-page',
+]);

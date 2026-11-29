@@ -11,10 +11,10 @@ $projects = Project::listForUser(current_user_id());
 $steps = DesignPathService::stepsMeta();
 ob_start();
 ?>
-<div class="container" style="padding:1.5rem 0 3rem">
+<div class="<?= !empty($workspaceSection) ? 'workspace-tool-content' : 'container' ?>"<?= !empty($workspaceSection) ? '' : ' style="padding:1.5rem 0 3rem"' ?>>
   <div class="section-head">
     <h2>مسیر طراحی — موتور بومی روی cPanel</h2>
-    <p>هر ۸ گام بدون Worker قابل تکمیل است: JSON/Markdown، SVG، BOM، نت‌لیست، DC مقاومتی، <a href="/tools/pcb-auto.php">PCB Auto Designer بومی</a>، ERC/DRC-Lite، GLB. Worker فقط ارتقای آینده است.</p>
+    <p>هر ۸ گام بدون Worker قابل تکمیل است: JSON/Markdown، SVG، BOM، نت‌لیست، DC مقاومتی، <a href="<?= !empty($workspaceSection) ? '/dashboard.php?tab=pcb' : '/tools/pcb-auto.php' ?>">PCB Auto Designer بومی</a>، ERC/DRC-Lite، GLB. Worker فقط ارتقای آینده است.</p>
   </div>
   <div class="alert alert-warn" style="width:auto">موتور بومی مهندس‌یار جایگزین KiCad CLI / SPICE کامل / Gerber صنعتی نیست — خروجی‌ها با برچسب صادقانه ارائه می‌شوند.</div>
   <?php if ($worker['enabled']): ?>
@@ -264,4 +264,9 @@ document.getElementById('btnExports').onclick = async () => {
 };
 </script>
 <?php
-View::render('مسیر طراحی', ob_get_clean());
+$toolHtml = ob_get_clean();
+if (!empty($workspaceSection)) {
+    echo $toolHtml;
+} else {
+    View::render('مسیر طراحی', $toolHtml);
+}

@@ -9,7 +9,7 @@ $worker = EngineeringWorkerClient::status();
 $projects = Project::listForUser(current_user_id());
 ob_start();
 ?>
-<div class="container" style="padding:1.5rem 0 3rem">
+<div class="<?= !empty($workspaceSection) ? 'workspace-tool-content' : 'container' ?>"<?= !empty($workspaceSection) ? '' : ' style="padding:1.5rem 0 3rem"' ?>>
   <div class="section-head">
     <h2>KiCad Project Inspector</h2>
     <p><strong>موتور EDA درون‌سورس مهندس‌یار (سازگار با KiCad)</strong> — پارس S-expression، ۲بعدی/۳بعدی، ERC/DRC، GLB. بدون VPS.
@@ -82,4 +82,9 @@ ob_start();
 <style>@media(max-width:800px){.k-grid{grid-template-columns:1fr!important}}</style>
 <script type="module" src="/assets/js/kicad.js"></script>
 <?php
-View::render('KiCad Inspector', ob_get_clean());
+$toolHtml = ob_get_clean();
+if (!empty($workspaceSection)) {
+    echo $toolHtml;
+} else {
+    View::render('KiCad Inspector', $toolHtml);
+}

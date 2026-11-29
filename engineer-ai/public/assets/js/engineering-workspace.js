@@ -1,45 +1,5 @@
 import { api } from './app.js';
 
-const tabs = Array.from(document.querySelectorAll('.workspace-tabs [role=tab]'));
-const frame = document.getElementById('workspace-tool-frame');
-const openTool = document.getElementById('workspace-open-tool');
-const panelIds = new Set(tabs.map(tab => tab.getAttribute('aria-controls')));
-
-function selectTab(selected) {
-  const panelId = selected.getAttribute('aria-controls');
-  for (const tab of tabs) {
-    tab.setAttribute('aria-selected', String(tab === selected));
-    tab.tabIndex = tab === selected ? 0 : -1;
-  }
-  for (const id of panelIds) {
-    document.getElementById(id).hidden = id !== panelId;
-  }
-  const path = selected.dataset.tool;
-  if (path) {
-    frame.title = selected.textContent.trim();
-    openTool.href = path;
-    const panel = document.getElementById(panelId);
-    panel.setAttribute('aria-labelledby', selected.id);
-    if (frame.getAttribute('src') !== path) frame.src = path;
-  }
-}
-
-tabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => selectTab(tab));
-  tab.addEventListener('keydown', event => {
-    const next = {
-      ArrowLeft: (index + 1) % tabs.length,
-      ArrowRight: (index + tabs.length - 1) % tabs.length,
-      Home: 0,
-      End: tabs.length - 1,
-    }[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    selectTab(tabs[next]);
-    tabs[next].focus();
-  });
-});
-
 const log = document.getElementById('workspace-chat-log');
 const status = document.getElementById('workspace-status');
 const chat = document.getElementById('workspace-chat-form');
@@ -60,6 +20,12 @@ function rememberConversation(id) {
   if (id === null) url.searchParams.delete('conversation');
   else url.searchParams.set('conversation', String(id));
   history.replaceState(null, '', url);
+  for (const link of document.querySelectorAll('.workspace-tabs a')) {
+    const target = new URL(link.href);
+    if (id === null) target.searchParams.delete('conversation');
+    else target.searchParams.set('conversation', String(id));
+    link.href = target;
+  }
 }
 
 function append(role, text) {

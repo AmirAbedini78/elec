@@ -88,6 +88,7 @@ final class View
 
   <?= $bodyHtml ?>
 
+  <?php if (empty($opts['hide_footer'])): ?>
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
@@ -96,6 +97,7 @@ final class View
       </div>
     </div>
   </footer>
+  <?php endif; ?>
   <script>window.MYAR = { csrf: <?= json_encode(csrf_token(), JSON_UNESCAPED_UNICODE) ?>, user: <?= json_encode($user ? ['id'=>$user['id'],'name'=>$user['full_name']] : null, JSON_UNESCAPED_UNICODE) ?> };</script>
   <script type="module" src="/assets/js/app.js"></script>
   <?php foreach ($extraJs as $j): ?>

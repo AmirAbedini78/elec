@@ -11,7 +11,7 @@ $projects = Project::listForUser(current_user_id());
 
 ob_start();
 ?>
-<div class="container" style="padding:1.5rem 0 3rem">
+<div class="<?= !empty($workspaceSection) ? 'workspace-tool-content' : 'container' ?>"<?= !empty($workspaceSection) ? '' : ' style="padding:1.5rem 0 3rem"' ?>>
   <div class="section-head">
     <h2>PCB Auto Designer</h2>
     <p>موتور EDA درون‌سورس مهندس‌یار (سازگار با KiCad) — Place + Route + Gerber/Excellon + ERC/DRC در مرورگر. مناسب cPanel اشتراکی؛ بدون VPS.</p>
@@ -55,7 +55,7 @@ ob_start();
       <button class="btn btn-primary" type="button" id="btnRun">اجرای Place + Route</button>
       <button class="btn btn-secondary btn-sm" type="button" id="btnDemoNet">بارگذاری نت‌لیست Demo</button>
       <button class="btn btn-ghost btn-sm" type="button" id="btnLoadBomDemo">BOM نمونه از سرور</button>
-      <a class="btn btn-ghost btn-sm" href="/tools/design-path.php">مسیر طراحی (گام ۶)</a>
+      <a class="btn btn-ghost btn-sm" href="<?= !empty($workspaceSection) ? '/dashboard.php?tab=design' : '/tools/design-path.php' ?>">مسیر طراحی (گام ۶)</a>
     </div>
     <div style="margin-top:1rem">
       <div class="muted small" id="progressLabel">آماده</div>
@@ -159,4 +159,9 @@ document.getElementById('btnSaveArt').onclick = async () => {
 };
 </script>
 <?php
-View::render('PCB Auto Designer', ob_get_clean());
+$toolHtml = ob_get_clean();
+if (!empty($workspaceSection)) {
+    echo $toolHtml;
+} else {
+    View::render('PCB Auto Designer', $toolHtml);
+}
